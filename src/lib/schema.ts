@@ -969,7 +969,9 @@ export function getAgentVideoObjectJsonLd(pathname: string): JsonLdGraph {
     thumbnailUrl,
     contentUrl,
     embedUrl: pageUrl,
-    uploadDate: "2026-08-21",
+    // ISO 8601 with a Las Vegas offset (PDT in August). Google flags date-only values:
+    // "uploadDate is missing a timezone" (Search Console email 2026-12-01).
+    uploadDate: "2026-08-21T00:00:00-07:00",
     duration: "PT48S",
     inLanguage: "en-US",
     author: { "@id": id(siteUrl, "dr-jan-duffy") },
