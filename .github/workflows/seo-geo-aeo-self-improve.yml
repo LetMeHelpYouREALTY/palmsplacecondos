@@ -17,8 +17,7 @@ on:
     paths:
       - "src/app/**"
       - "src/lib/**"
-      - "src/components/seo/**"
-      - "src/components/marketing/**"
+      - "src/components/**"
       - "scripts/seo-geo-aeo-audit.mjs"
       - ".github/workflows/seo-geo-aeo-self-improve.yml"
   schedule:

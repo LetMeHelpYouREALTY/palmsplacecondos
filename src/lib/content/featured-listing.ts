@@ -10,6 +10,8 @@ import { palmsPlaceTower } from "@/lib/content/palms-place-building";
  * 2026-11-03 (GLVAR via RealScout listing history, checked 2026-11-06). Confirm live price before offers.
  */
 export const featuredListing = {
+  /** Date price and status were last checked against the MLS. `audit:seo` warns at 45 and 60 days. */
+  verifiedAsOf: "2026-11-06",
   price: "$339,900",
   /** Numeric offer price for RealEstateListing JSON-LD — keep in sync with `price`. */
   priceUsd: 339900,

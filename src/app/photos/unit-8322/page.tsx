@@ -5,6 +5,7 @@ import {
   getGalleryPhotoSrc,
   unit8322Gallery,
 } from "@/lib/content/media-gallery";
+import { PalmsPlaceListingAuthority } from "@/components/seo/palms-place-listing-authority";
 import { buildPageMetadata } from "@/lib/metadata-helpers";
 
 const hero = getFeaturedListingHeroPhoto();
@@ -25,5 +26,10 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default function PhotosUnit8322Page() {
-  return <PhotosUnit8322PageBody />;
+  return (
+    <>
+      <PhotosUnit8322PageBody />
+      <PalmsPlaceListingAuthority pathname="/photos/unit-8322" />
+    </>
+  );
 }

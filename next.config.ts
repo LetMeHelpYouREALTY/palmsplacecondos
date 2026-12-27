@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
   // a minor fingerprinting surface for a public marketing site.
   poweredByHeader: false,
 
+  // Always put <title>, description, and canonical in <head>. By default Next.js streams them into
+  // <body> on dynamic pages (/search) unless the user agent is on its short bot list, which omits
+  // GPTBot, ClaudeBot, and PerplexityBot. Our metadata is synchronous, so this adds no delay.
+  htmlLimitedBots: /.*/,
+
   experimental: {
     // Inline the single global stylesheet (~50 KB) into the HTML so the first paint and the
     // hero image (LCP) are not held behind a render-blocking CSS request on mobile.

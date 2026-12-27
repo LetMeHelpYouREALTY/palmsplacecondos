@@ -35,6 +35,14 @@
  *  8. LLM answer index    — /llms.txt links each canonical question and
  *                         /llms-full.txt carries the answer, both on the
  *                         same request host as sitemap.xml.
+ *  9. CDN caching         — no headers()/cookies() in layouts, components or
+ *                         marketing pages. One call in the root layout makes
+ *                         every page dynamic (`no-store`, never CDN-cached).
+ *                         Also checks that metadata stays in <head> for all bots.
+ * 10. Listing authority   — every route in the listing-authority map has a
+ *                         page.tsx that renders <PalmsPlaceListingAuthority>.
+ * 11. Dated market facts  — MLS snapshot and featured-listing price warn at
+ *                         45 days (refresh due) and 60 days (stale).
  *
  * Usage: node scripts/seo-geo-aeo-audit.mjs [--strict] [--out <file>]
  *   --strict  exit 1 on warnings too (default: only hard errors exit 1)
@@ -51,6 +59,9 @@ const APP_DIR = path.join(ROOT, "src", "app");
 const CONTENT_DIR = path.join(ROOT, "src", "lib", "content");
 
 const FRESHNESS_WARN_DAYS = 180;
+/** Prices and MLS figures go stale faster than guides: refresh by 60 days, remind at 45. */
+const MARKET_FACT_STALE_DAYS = 60;
+const MARKET_FACT_DUE_DAYS = 45;
 const TITLE_MIN = 15;
 const TITLE_MAX = 70;
 const DESCRIPTION_MIN = 70;
@@ -422,6 +433,69 @@ if (existsSync(publicDir)) {
       }
       monthDateRe.lastIndex = 0;
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 9. CDN caching — request APIs in a layout/component make pages uncacheable
+// ---------------------------------------------------------------------------
+
+for (const file of srcFiles) {
+  const rel = path.relative(ROOT, file).split(path.sep).join("/");
+  // Route handlers and metadata routes (robots, sitemap) resolve the host per request on purpose.
+  const rendersInPages = rel.startsWith("src/components/") || /^src\/app\/.*(?:page|layout|template)\.tsx$/.test(rel);
+  if (rendersInPages && /from\s+"next\/headers"/.test(readText(file))) {
+    errors.push(
+      `CDN caching: ${rel} imports next/headers, so every page that renders it is dynamic and sent with "no-store". Pass the value as a prop instead.`,
+    );
+  }
+}
+
+if (!/^\s*htmlLimitedBots:\s*\/\.\*\/,/m.test(readText(path.join(ROOT, "next.config.ts")))) {
+  warnings.push(
+    "Head metadata: next.config.ts no longer sets htmlLimitedBots: /.*/, so dynamic pages stream <title> and canonical into <body> for AI crawlers.",
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 10. Listing authority section — rendered per page (not from the layout)
+// ---------------------------------------------------------------------------
+
+const authoritySrc = readText(path.join(CONTENT_DIR, "palms-place-listing-authority.ts"));
+const authorityPaths = [...authoritySrc.matchAll(/^ {2}"(\/[^"]*)": \{/gm)].map((m) => m[1]);
+if (authorityPaths.length === 0) {
+  warnings.push("Listing authority: no routes parsed from palms-place-listing-authority.ts — update the audit pattern.");
+}
+for (const authorityPath of authorityPaths) {
+  const resolved = resolveRouteFile(authorityPath);
+  if (!resolved || !readText(resolved.file).includes("<PalmsPlaceListingAuthority")) {
+    warnings.push(
+      `Listing authority: "${authorityPath}" has a section in palms-place-listing-authority.ts but its page.tsx does not render <PalmsPlaceListingAuthority>.`,
+    );
+  }
+}
+notes.push(`Checked ${authorityPaths.length} listing-authority routes and request-API use in pages, layouts, and components.`);
+
+// ---------------------------------------------------------------------------
+// 11. Dated market facts — MLS snapshot + featured listing price
+// ---------------------------------------------------------------------------
+
+for (const { file, field, label } of [
+  { file: "palms-place-market-snapshot.ts", field: "asOf", label: "MLS closed-sales snapshot" },
+  { file: "featured-listing.ts", field: "verifiedAsOf", label: "Featured listing price and status" },
+]) {
+  const isoDate = readText(path.join(CONTENT_DIR, file)).match(
+    new RegExp(`\\b${field}:\\s*"(\\d{4}-\\d{2}-\\d{2})"`),
+  )?.[1];
+  if (!isoDate) {
+    warnings.push(`Market facts: ${file} has no ${field} date, so its age cannot be checked.`);
+    continue;
+  }
+  const age = daysSince(isoDate);
+  if (age > MARKET_FACT_STALE_DAYS) {
+    warnings.push(`Market facts STALE: ${label} is dated ${isoDate} (${age} days, limit ${MARKET_FACT_STALE_DAYS}). Re-verify against the MLS or remove it.`);
+  } else if (age >= MARKET_FACT_DUE_DAYS) {
+    warnings.push(`Market facts due: ${label} is dated ${isoDate} (${age} days, goes stale after ${MARKET_FACT_STALE_DAYS}). Re-verify against the MLS.`);
   }
 }
 

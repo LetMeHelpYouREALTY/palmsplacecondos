@@ -6,7 +6,6 @@ import { Cormorant_Garamond, Geist } from "next/font/google";
 import "./globals.css";
 import { SiteFooter } from "@/components/layouts/site-footer";
 import { SiteHeader } from "@/components/layouts/site-header";
-import { PalmsPlaceListingAuthorityFromRequest } from "@/components/seo/palms-place-listing-authority-from-request";
 import { CalendlyAfterListings } from "@/components/seo/calendly-after-listings";
 import { RealScoutOfficeListingsEmbed } from "@/components/seo/realscout-office-listings-embed";
 import { StructuredData } from "@/components/seo/structured-data";
@@ -115,9 +114,9 @@ export default function RootLayout({
             Skip to site navigation
           </a>
           <SiteHeader />
+          {/* Keep this layout free of headers()/cookies(): one call makes every page dynamic and uncached. */}
           <main className="flex-1" id="main-content">
             {children}
-            <PalmsPlaceListingAuthorityFromRequest />
           </main>
           <RealScoutOfficeListingsEmbed />
           <CalendlyAfterListings />
