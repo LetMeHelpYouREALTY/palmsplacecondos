@@ -443,15 +443,15 @@ if (existsSync(publicDir)) {
 for (const file of srcFiles) {
   const rel = path.relative(ROOT, file).split(path.sep).join("/");
   // Route handlers and metadata routes (robots, sitemap) resolve the host per request on purpose.
-  const rendersInPages = rel.startsWith("src/components/") || /^src\/app\/.*(?:page|layout|template)\.tsx$/.test(rel);
-  if (rendersInPages && /from\s+"next\/headers"/.test(readText(file))) {
+  const rendersInPages = rel.startsWith("src/components/") || /^src\/app\/.*(?:page|layout|template|not-found|error)\.tsx$/.test(rel);
+  if (rendersInPages && /from\s+["'](?:next\/headers|@\/lib\/public-site-origin)["']/.test(readText(file))) {
     errors.push(
-      `CDN caching: ${rel} imports next/headers, so every page that renders it is dynamic and sent with "no-store". Pass the value as a prop instead.`,
+      `CDN caching: ${rel} imports next/headers (or public-site-origin, which calls it), so every page that renders it is dynamic and sent with "no-store". Pass the value as a prop instead.`,
     );
   }
 }
 
-if (!/^\s*htmlLimitedBots:\s*\/\.\*\/,/m.test(readText(path.join(ROOT, "next.config.ts")))) {
+if (!/^\s*htmlLimitedBots:\s*\/\.\*\/i?\s*,?/m.test(readText(path.join(ROOT, "next.config.ts")))) {
   warnings.push(
     "Head metadata: next.config.ts no longer sets htmlLimitedBots: /.*/, so dynamic pages stream <title> and canonical into <body> for AI crawlers.",
   );

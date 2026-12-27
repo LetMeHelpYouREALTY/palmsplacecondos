@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   // a minor fingerprinting surface for a public marketing site.
   poweredByHeader: false,
 
-  // Always put <title>, description, and canonical in <head>. By default Next.js streams them into
+  // Put <title>, description, and canonical in <head> for every named user agent. By default Next.js streams them into
   // <body> on dynamic pages (/search) unless the user agent is on its short bot list, which omits
   // GPTBot, ClaudeBot, and PerplexityBot. Our metadata is synchronous, so this adds no delay.
   htmlLimitedBots: /.*/,
